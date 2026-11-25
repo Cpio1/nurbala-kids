@@ -1,0 +1,318 @@
+@import "tailwindcss";
+
+/* Тёмная тема полностью отключена: вариант dark: никогда не срабатывает (нет класса .force-dark-never). */
+@custom-variant dark (&:where(.force-dark-never, .force-dark-never *));
+
+@theme {
+  --color-orange: #ff922b;
+  --color-orange-deep: #f0761a;
+  --color-orange-soft: #ffd8a8;
+  --color-orange-mist: #ffe9d2;
+  --color-yellow: #ffd43b;
+  --color-yellow-soft: #ffec99;
+  --color-yellow-mist: #fff6cf;
+  --color-green: #8bc34a;
+  --color-green-deep: #5e9a28;
+  --color-green-soft: #c5e1a5;
+  --color-green-mist: #ecf6dc;
+  --color-cream: #fff5e1;
+  --color-cream-deep: #ffe8bf;
+  --color-brown: #795548;
+  --color-brown-deep: #5d4037;
+  --color-brown-soft: #bcaaa4;
+  --color-sky: #e3f4fb;
+  --color-ink: #4e342e;
+  --color-wa: #25d366;
+
+  --font-sans: var(--font-nunito), "Nunito", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+}
+
+/* ───────────── Только светлая тема ───────────── */
+:root {
+  color-scheme: light only;
+  --hh: 64px; /* фактическая высота шапки — обновляется скриптом из Header */
+  --section-h: calc(100svh - var(--hh));
+  --pad-y: clamp(20px, 4.2svh, 52px);
+  --h2: clamp(1.7rem, 1.1rem + 2.1vw, 2.75rem);
+}
+
+html {
+  color-scheme: light only;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--hh);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* декоративные фигурки не должны создавать горизонтальную прокрутку (контент не обрезается) */
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "kern";
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Даже если браузер/система в тёмном режиме — цвета остаются прежними */
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    color-scheme: light only;
+    background: var(--color-cream);
+    color: var(--color-ink);
+  }
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--color-yellow);
+  color: var(--color-brown-deep);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-orange);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+/* Пока применяется ранее выбранный вручную язык — страница скрыта (не дольше 1,5 с) */
+html.lang-pending body {
+  opacity: 0;
+}
+body {
+  transition: opacity 0.2s ease;
+}
+
+/* ───────────── Разделы ───────────── */
+/* Отступ под шапку задаётся один раз — scroll-padding-top у html (scroll-margin не добавляем, иначе отступы суммируются) */
+.section {
+  position: relative;
+  padding-block: var(--pad-y);
+  isolation: isolate;
+}
+@media (min-width: 1024px) {
+  .section-fit {
+    min-height: var(--section-h);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+.h2 {
+  font-size: var(--h2);
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--color-brown-deep);
+}
+.lead {
+  font-size: clamp(0.98rem, 0.9rem + 0.3vw, 1.12rem);
+  line-height: 1.5;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--color-ink) 82%, white);
+}
+
+/* Волнистая граница между разделами */
+.wave-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: clamp(18px, 3vw, 40px);
+  width: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Небольшие экраны по высоте (ноутбуки 1280×720, 1366×768) */
+@media (min-width: 1024px) and (max-height: 800px) {
+  :root {
+    --pad-y: clamp(16px, 3svh, 30px);
+    --h2: clamp(1.6rem, 1rem + 1.7vw, 2.3rem);
+  }
+}
+
+/* ───────────── Мультяшные анимации (только transform / opacity) ───────────── */
+@keyframes leaf-fall {
+  0% {
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  90% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(0, var(--fall, 90vh), 0) rotate(var(--spin, 300deg));
+    opacity: 0;
+  }
+}
+@keyframes leaf-sway {
+  0%,
+  100% {
+    transform: translateX(-14px) rotate(-12deg);
+  }
+  50% {
+    transform: translateX(14px) rotate(14deg);
+  }
+}
+@keyframes cloud-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(var(--drift, 26px));
+  }
+}
+@keyframes tree-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  40% {
+    transform: translateY(-5px) scale(0.98, 1.03);
+  }
+  70% {
+    transform: translateY(1px) scale(1.03, 0.97);
+  }
+}
+@keyframes sun-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
+.anim-cloud {
+  animation: cloud-drift var(--dur, 18s) ease-in-out infinite;
+}
+.anim-tree {
+  transform-origin: 50% 100%;
+  animation: tree-sway var(--dur, 5s) ease-in-out infinite;
+}
+.anim-bob {
+  animation: bob var(--dur, 3.2s) ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.anim-sun {
+  animation: sun-spin 60s linear infinite;
+}
+.anim-wiggle {
+  animation: wiggle var(--dur, 4s) ease-in-out infinite;
+}
+
+.falling-leaf {
+  position: absolute;
+  top: 0;
+  will-change: transform;
+  animation: leaf-fall var(--dur, 14s) linear var(--delay, 0s) infinite;
+}
+.falling-leaf > span {
+  display: block;
+  animation: leaf-sway calc(var(--dur, 14s) / 4) ease-in-out infinite alternate;
+}
+
+/* Кнопки */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.7rem 1.35rem;
+  font-weight: 800;
+  font-size: 1rem;
+  line-height: 1.1;
+  border-radius: 999px 999px 999px 999px / 999px 999px 999px 999px;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    background-color 0.2s ease;
+  text-decoration: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.btn:hover {
+  transform: translateY(-2px) scale(1.03, 0.98);
+}
+.btn:active {
+  transform: translateY(1px) scale(0.97, 1.02);
+}
+.btn-wa {
+  background: var(--color-wa);
+  color: #fff;
+  box-shadow: 0 5px 0 #179c4a;
+  border-radius: 28px 34px 30px 24px / 30px 24px 32px 28px;
+}
+.btn-ghost {
+  background: #fff;
+  color: var(--color-brown-deep);
+  box-shadow: 0 5px 0 var(--color-orange-soft);
+  border-radius: 30px 24px 34px 26px / 26px 32px 24px 30px;
+}
+.btn-orange {
+  background: var(--color-orange);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--color-orange-deep);
+  border-radius: 26px 32px 24px 34px / 32px 26px 30px 24px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Уважение к настройке «уменьшить движение» */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .falling-leaf {
+    display: none;
+  }
+}
