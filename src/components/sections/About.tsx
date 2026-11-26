@@ -1,16 +1,28 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import { aboutPhoto } from "@/lib/media";
+import { aboutPhotos } from "@/lib/media";
 import { Ball, Bush, Cloud, Flower, Leaf, Mushroom, O, Tree } from "../decor/Art";
-import { PlayScene } from "../decor/Scenes";
-import { Photo } from "../ui/Photo";
+import { Lightbox } from "../ui/Lightbox";
 import { Reveal } from "../ui/Reveal";
 import { Section } from "../ui/Section";
 import { SectionTitle } from "../ui/SectionTitle";
-import { Shape, ShapeFrame } from "../ui/ShapeFrame";
+import { Shape } from "../ui/ShapeFrame";
 import type { ShapeName } from "../ui/shapes";
+import { ZoomPhoto } from "../ui/ZoomPhoto";
+
+/**
+ * Коллаж «О нас»: большое фото в арке и маленькие фото-«наклейки» вокруг неё.
+ * Позиции в % от блока — одинаково аккуратно на телефоне и на ноутбуке.
+ */
+const ABOUT_LAYOUT: { shape: ShapeName; shadow: string; box: string; focus: string; tilt: number }[] = [
+  { shape: "arch", shadow: "#FF922B", box: "left-[9%] top-0 h-[84%] w-[74%] z-0", focus: "50% 55%", tilt: 0 },
+  { shape: "egg", shadow: "#8BC34A", box: "bottom-[3%] left-0 h-[42%] w-[33%] z-10", focus: "50% 60%", tilt: -5 },
+  { shape: "cloud", shadow: "#FFD43B", box: "bottom-[6%] right-0 h-[29%] w-[44%] z-10", focus: "50% 50%", tilt: 4 },
+  { shape: "blob3", shadow: "#FFD43B", box: "right-[-2%] top-[8%] h-[30%] w-[27%] z-10", focus: "45% 45%", tilt: 6 },
+];
 
 /** Маленькие значки направлений развития */
 function PointIcon({ i }: { i: number }) {
@@ -73,6 +85,7 @@ const ICON_SHAPES: { shape: ShapeName; color: string }[] = [
 
 export function About() {
   const { t } = useLang();
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <Section id="about" color="#ECF6DC" background="linear-gradient(180deg,#ECF6DC 0%,#F4FAE8 70%,#FFF5E1 100%)" wave={0}>
       {/* фон: облака, деревья по краям */}
@@ -88,16 +101,30 @@ export function About() {
       <div className="mx-auto grid w-full max-w-[1200px] items-center gap-8 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
         {/* ── площадка с фото ── */}
         <Reveal className="relative order-2 mx-auto w-full max-w-[400px] lg:order-1 lg:max-w-[460px]">
-          <div className="relative mx-auto aspect-[0.92] w-[82%] lg:w-[min(86%,calc(58svh*0.92))] [@media(min-width:1024px)_and_(max-height:800px)]:w-[min(80%,calc(52svh*0.92))]">
-            <ShapeFrame shape="arch" frame="#FFFFFF" shadow="#FF922B" inset={8} offset={[-10, 10]} className="h-full w-full">
-              {aboutPhoto ? <Photo photo={aboutPhoto} alt={t.about.photoAlt} /> : <PlayScene />}
-            </ShapeFrame>
-            {/* маленькие облака и волна вокруг фото */}
-            <Cloud className="anim-cloud absolute -left-[12%] top-[6%] w-[30%]" style={{ ["--drift" as string]: "14px" }} />
-            <svg aria-hidden viewBox="0 0 120 30" className="absolute -right-[8%] top-[24%] w-[26%]">
-              <path d="M4 16c10-10 18-10 28 0s18 10 28 0 18-10 28 0 18 10 28 0" stroke="#8BC34A" strokeWidth="5" fill="none" strokeLinecap="round" />
-            </svg>
-            <Leaf color="red" className="anim-wiggle absolute -right-[4%] top-[2%] w-[10%] rotate-12" />
+          <div className="relative mx-auto aspect-[0.92] w-[92%] lg:w-[min(100%,calc(60svh*0.92))] [@media(min-width:1024px)_and_(max-height:800px)]:w-[min(94%,calc(55svh*0.92))]">
+            {aboutPhotos.map((p, i) => {
+              const l = ABOUT_LAYOUT[i];
+              if (!l) return null;
+              return (
+                <ZoomPhoto
+                  key={p.src}
+                  photo={p}
+                  alt={t.about.photoAlt}
+                  label={`${t.gallery.open} ${i + 1}: ${t.about.photoAlt}`}
+                  shape={l.shape}
+                  shadow={l.shadow}
+                  inset={i === 0 ? 8 : 5}
+                  offset={i === 0 ? [-10, 10] : [5, 6]}
+                  focus={l.focus}
+                  onOpen={() => setOpen(i)}
+                  className={`absolute ${l.box}`}
+                  style={{ rotate: `${l.tilt}deg` }}
+                />
+              );
+            })}
+            {/* маленькое облако и листик вокруг коллажа */}
+            <Cloud className="anim-cloud pointer-events-none absolute -left-[8%] top-[4%] z-20 w-[24%]" style={{ ["--drift" as string]: "14px" }} />
+            <Leaf color="red" className="anim-wiggle pointer-events-none absolute left-[62%] top-[-2%] z-20 w-[9%] rotate-12" />
           </div>
           {/* детская площадка у основания */}
           <div aria-hidden className="pointer-events-none absolute -bottom-3 left-0 flex w-full items-end justify-between px-1">
@@ -151,6 +178,8 @@ export function About() {
           </ul>
         </div>
       </div>
+
+      <Lightbox photos={aboutPhotos} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />
     </Section>
   );
 }

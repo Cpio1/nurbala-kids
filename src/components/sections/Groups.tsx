@@ -1,10 +1,52 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
+import { groupPhotos } from "@/lib/media";
 import { Bush, Cloud, Fence, Flower, Leaf, Mushroom, O, Tree } from "../decor/Art";
+import { Lightbox } from "../ui/Lightbox";
 import { Section } from "../ui/Section";
 import { SectionTitle } from "../ui/SectionTitle";
+import type { ShapeName } from "../ui/shapes";
+import { ZoomPhoto } from "../ui/ZoomPhoto";
+
+/** Игровые комнаты групп: высокая арка + овал + облако (асимметричный коллаж). */
+const ROOMS: { shape: ShapeName; shadow: string; box: string; focus: string; tilt: number }[] = [
+  { shape: "arch", shadow: "#FF922B", box: "left-0 top-[2%] h-[94%] w-[50%] z-0", focus: "40% 60%", tilt: -2 },
+  { shape: "egg", shadow: "#8BC34A", box: "right-[3%] top-0 h-[56%] w-[44%] z-10", focus: "50% 60%", tilt: 4 },
+  { shape: "cloud", shadow: "#FFD43B", box: "bottom-0 right-0 h-[44%] w-[58%] z-20", focus: "50% 55%", tilt: -3 },
+];
+
+function RoomsCollage({ onOpen, className }: { onOpen: (i: number) => void; className?: string }) {
+  const { t } = useLang();
+  if (groupPhotos.length === 0) return null;
+  return (
+    <div className={`relative aspect-[1.12] ${className ?? ""}`}>
+      {groupPhotos.map((p, i) => {
+        const r = ROOMS[i];
+        if (!r) return null;
+        return (
+          <ZoomPhoto
+            key={p.src}
+            photo={p}
+            alt={`${t.groups.title} — ${t.gallery.photo} ${i + 1}`}
+            label={`${t.gallery.open}: ${t.groups.title} ${i + 1}`}
+            shape={r.shape}
+            shadow={r.shadow}
+            inset={i === 0 ? 7 : 5}
+            offset={[6, 7]}
+            focus={r.focus}
+            onOpen={() => onOpen(i)}
+            className={`absolute ${r.box}`}
+            style={{ rotate: `${r.tilt}deg` }}
+          />
+        );
+      })}
+      <Leaf color="orange" className="anim-wiggle pointer-events-none absolute -left-[3%] bottom-[2%] z-30 w-[9%] -rotate-12" />
+    </div>
+  );
+}
 
 const HOUSES = [
   { wall: "#FFBE7A", roof: "#FF922B", trim: "#F0761A", sign: "#FFF5E1" },
@@ -80,7 +122,7 @@ function GroupHouseArt({ i }: { i: number }) {
 function DesktopHouse({ i, big, label, text }: { i: number; big: string; label: string; text: string }) {
   return (
     <motion.li
-      className="relative aspect-[200/220] w-[clamp(200px,21vw,290px)] [@media(max-height:800px)]:w-[clamp(190px,min(19vw,36svh),250px)]"
+      className="relative aspect-[200/220] w-[clamp(190px,26vw,260px)] lg:w-[clamp(170px,min(16vw,37svh),236px)] [@media(min-width:1024px)_and_(max-height:800px)]:w-[clamp(160px,min(15vw,33svh),206px)]"
       style={{ marginBottom: i === 1 ? 28 : 0 }}
       initial={{ opacity: 0, y: 60, scaleY: 0.8 }}
       whileInView={{ opacity: 1, y: 0, scaleY: 1 }}
@@ -102,6 +144,7 @@ function DesktopHouse({ i, big, label, text }: { i: number; big: string; label: 
 
 export function Groups() {
   const { t } = useLang();
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <Section id="groups" color="#FFF0DA" background="linear-gradient(180deg,#FFF0DA 0%,#FFE6C4 100%)" wave={1}>
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -124,8 +167,9 @@ export function Groups() {
           }
         />
 
+        <div className="mx-auto mt-[clamp(18px,4svh,44px)] hidden max-w-[1140px] items-end gap-[clamp(20px,2.6vw,40px)] md:block lg:grid lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]">
         {/* ── десктоп: компактная улица из трёх домиков на холме ── */}
-        <div className="relative mx-auto mt-[clamp(18px,4svh,44px)] hidden max-w-[980px] md:block">
+        <div className="relative mx-auto w-full max-w-[980px]">
           <ul className="relative z-10 flex items-end justify-center gap-[clamp(14px,3vw,44px)]">
             {t.groups.houses.map((h, i) => (
               <DesktopHouse key={i} i={i} {...h} />
@@ -149,6 +193,9 @@ export function Groups() {
             <Flower className="w-4" petal="#FF922B" />
             <Bush className="w-12" />
           </div>
+        </div>
+        {/* ── фото игровых комнат рядом с улицей (ноутбук) ── */}
+        <RoomsCollage onOpen={setOpen} className="mx-auto mt-8 w-full max-w-[520px] lg:mt-0 lg:max-w-[min(100%,calc(46svh*1.12))] [@media(min-width:1024px)_and_(max-height:800px)]:max-w-[min(100%,calc(42svh*1.12))]" />
         </div>
 
         {/* ── телефон: домики зигзагом вдоль дорожки, текст рядом ── */}
@@ -183,7 +230,11 @@ export function Groups() {
             </motion.li>
           ))}
         </ul>
+        {/* ── телефон: фото игровых комнат под домиками ── */}
+        <RoomsCollage onOpen={setOpen} className="mx-auto mt-8 w-[94%] max-w-[440px] md:hidden" />
       </div>
+
+      <Lightbox photos={groupPhotos} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />
     </Section>
   );
 }

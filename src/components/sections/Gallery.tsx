@@ -13,15 +13,19 @@ import { SectionTitle } from "../ui/SectionTitle";
 import { ShapeFrame } from "../ui/ShapeFrame";
 import type { ShapeName } from "../ui/shapes";
 
-const PER_PAGE = 6;
+/**
+ * Страница альбома на ноутбуке: 5 фото — одно высокое (арка, под вертикальные снимки)
+ * и четыре поменьше в облаках, овалах и пятнах. На чётных страницах высокое фото справа.
+ */
+const PER_PAGE = 5;
 const FRAMES: { shape: ShapeName; shadow: string; tilt: number }[] = [
-  { shape: "blob", shadow: "#FFD43B", tilt: -2.5 },
-  { shape: "egg", shadow: "#8BC34A", tilt: 2 },
-  { shape: "blob3", shadow: "#FF922B", tilt: -1.5 },
-  { shape: "blob2", shadow: "#8BC34A", tilt: 1.5 },
-  { shape: "arch", shadow: "#FF922B", tilt: -2 },
-  { shape: "flower", shadow: "#FFD43B", tilt: 2.5 },
+  { shape: "arch", shadow: "#FF922B", tilt: -1.5 },
+  { shape: "cloud", shadow: "#FFD43B", tilt: 2 },
+  { shape: "egg", shadow: "#8BC34A", tilt: -2 },
+  { shape: "blob3", shadow: "#8BC34A", tilt: 1.5 },
+  { shape: "blob2", shadow: "#FFD43B", tilt: -2.5 },
 ];
+const MOBILE_FRAMES: ShapeName[] = ["arch", "egg", "blob", "blob3", "blob2"];
 
 function NavLeaf({ dir, onClick, label, color }: { dir: "left" | "right"; onClick: () => void; label: string; color: "orange" | "green" }) {
   return (
@@ -117,12 +121,12 @@ export function Gallery() {
         ) : (
           <>
             {/* ── десктоп / планшет: страница альбома 3 × 2 ── */}
-            <div className="mx-auto mt-[clamp(16px,3svh,32px)] hidden w-[min(100%,960px,calc(88svh+80px))] md:block">
+            <div className="mx-auto mt-[clamp(16px,3svh,32px)] hidden w-[min(100%,920px,calc(92svh+40px))] md:block [@media(min-width:1024px)_and_(max-height:800px)]:w-[min(100%,calc(86svh+20px))]">
               <div className="relative">
                 <AnimatePresence mode="wait" initial={false} custom={dir}>
                   <motion.ul
                     key={page}
-                    className="grid grid-cols-3 gap-[clamp(14px,2.4vw,28px)]"
+                    className="grid grid-cols-3 grid-rows-2 gap-x-[clamp(16px,2.4vw,30px)] gap-y-[clamp(14px,2.6svh,26px)]"
                     initial={{ opacity: 0, x: dir * 40 }}
                     animate={{ opacity: 1, x: 0 }}
                     exit={{ opacity: 0, x: dir * -40 }}
@@ -131,11 +135,20 @@ export function Gallery() {
                     {pagePhotos.map((p, i) => {
                       const f = FRAMES[i % FRAMES.length];
                       const idx = page * PER_PAGE + i;
+                      const tall = i === 0;
+                      // высокая арка — слева на нечётных страницах и справа на чётных
+                      const place = tall ? (page % 2 ? "col-start-3 row-span-2 row-start-1" : "col-start-1 row-span-2 row-start-1") : "";
                       return (
-                        <motion.li key={p.src} style={{ rotate: f.tilt }} whileHover={{ rotate: 0, y: -6, scale: 1.03 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}>
-                          <button type="button" onClick={() => setOpen(idx)} aria-label={`${t.gallery.open} ${idx + 1}`} className="block w-full">
-                            <ShapeFrame shape={f.shape} shadow={f.shadow} inset={6} offset={[6, 7]} className="aspect-[4/3] w-full">
-                              <Photo photo={p} alt={`${t.gallery.photo} ${idx + 1}`} />
+                        <motion.li
+                          key={p.src}
+                          className={place}
+                          style={{ rotate: f.tilt }}
+                          whileHover={{ rotate: 0, y: -6, scale: 1.03 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                        >
+                          <button type="button" onClick={() => setOpen(idx)} aria-label={`${t.gallery.open} ${idx + 1}`} className="block h-full w-full cursor-zoom-in">
+                            <ShapeFrame shape={f.shape} shadow={f.shadow} inset={6} offset={[6, 7]} className={tall ? "h-full w-full" : "aspect-[4/3] w-full"}>
+                              <Photo photo={p} alt={`${t.gallery.photo} ${idx + 1}`} focus="50% 50%" />
                             </ShapeFrame>
                           </button>
                         </motion.li>
@@ -145,7 +158,7 @@ export function Gallery() {
                 </AnimatePresence>
               </div>
               {pages > 1 && (
-                <div className="mt-5 flex items-center justify-center gap-4">
+                <div className="mt-[clamp(12px,2.4svh,22px)] flex items-center justify-center gap-4">
                   <NavLeaf dir="left" onClick={() => turn(-1)} label={t.gallery.prev} color="orange" />
                   <div className="flex items-center gap-2" role="group" aria-label={t.gallery.page}>
                     {Array.from({ length: pages }).map((_, i) => (
@@ -170,8 +183,8 @@ export function Gallery() {
             </div>
 
             {/* ── телефон: свайп-слайдер ── */}
-            <div className="mx-auto mt-5 max-w-[440px] md:hidden">
-              <div className="relative aspect-[4/3.2] w-full touch-pan-y">
+            <div className="mx-auto mt-5 w-[min(100%,400px,calc((100svh-210px)*0.8))] md:hidden">
+              <div className="relative aspect-[4/5] w-full touch-pan-y">
                 <AnimatePresence mode="popLayout" initial={false} custom={dir}>
                   <motion.button
                     key={photos[slide].src}
@@ -188,7 +201,7 @@ export function Gallery() {
                     exit={{ opacity: 0, x: dir * -60 }}
                     transition={{ type: "spring", stiffness: 260, damping: 26 }}
                   >
-                    <ShapeFrame shape={FRAMES[slide % FRAMES.length].shape} shadow={FRAMES[slide % FRAMES.length].shadow} inset={6} offset={[6, 7]} className="h-full w-full">
+                    <ShapeFrame shape={MOBILE_FRAMES[slide % MOBILE_FRAMES.length]} shadow={FRAMES[slide % FRAMES.length].shadow} inset={6} offset={[6, 7]} className="h-full w-full">
                       <Photo photo={photos[slide]} alt={`${t.gallery.photo} ${slide + 1}`} />
                     </ShapeFrame>
                   </motion.button>

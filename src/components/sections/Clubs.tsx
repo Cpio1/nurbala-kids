@@ -1,8 +1,12 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
+import { clubPhotos, type Photo as PhotoT } from "@/lib/media";
 import { ClubArt, Cloud, Flower, House, Leaf, Tree } from "../decor/Art";
+import { Lightbox } from "../ui/Lightbox";
+import { Photo } from "../ui/Photo";
 import { Section } from "../ui/Section";
 import { SectionTitle } from "../ui/SectionTitle";
 import { maskStyle, type ShapeName } from "../ui/shapes";
@@ -19,8 +23,15 @@ const LOOK: { shape: ShapeName; bg: string; ribbon: string; tilt: number }[] = [
   { shape: "drop", bg: "#FFE0B8", ribbon: "#FF922B", tilt: -2 },
 ];
 
+/** Кружки, для которых есть реальные фото кабинетов (в порядке списка). */
+const PHOTO_CLUBS = Object.keys(clubPhotos)
+  .map(Number)
+  .sort((a, b) => a - b);
+const PHOTOS = PHOTO_CLUBS.map((i) => clubPhotos[i]).filter((p): p is PhotoT => !!p);
+
 export function Clubs() {
   const { t } = useLang();
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <Section id="clubs" color="#FFE9D2" background="linear-gradient(180deg,#FFE9D2 0%,#FFF1E0 100%)" wave={0}>
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -74,7 +85,20 @@ export function Clubs() {
                     className="absolute inset-0 translate-x-[5px] translate-y-[6px] -z-10 opacity-40"
                     style={{ ...maskStyle(look.shape), background: look.ribbon }}
                   />
-                  <ClubArt index={i} className="absolute inset-[9%] h-[82%] w-[82%]" />
+                  {clubPhotos[i] ? (
+                    /* реальное фото кабинета в той же фигуре, по нажатию — полноэкранный просмотр */
+                    <button
+                      type="button"
+                      onClick={() => setOpen(PHOTO_CLUBS.indexOf(i))}
+                      aria-label={`${t.gallery.open}: ${name}`}
+                      className="absolute inset-[7%] cursor-zoom-in"
+                      style={maskStyle(look.shape)}
+                    >
+                      <Photo photo={clubPhotos[i]!} alt={name} focus="50% 55%" />
+                    </button>
+                  ) : (
+                    <ClubArt index={i} className="absolute inset-[9%] h-[82%] w-[82%]" />
+                  )}
                   {i % 3 === 0 && <Leaf color="yellow" className="absolute -right-1 -top-1 w-[16%] rotate-12" />}
                 </motion.div>
                 {/* название на флажке-ленточке */}
@@ -90,6 +114,8 @@ export function Clubs() {
           })}
         </ul>
       </div>
+
+      <Lightbox photos={PHOTOS} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />
     </Section>
   );
 }

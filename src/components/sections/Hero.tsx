@@ -1,15 +1,16 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { useLang } from "@/i18n/LangProvider";
-import { hero2Photo, heroPhoto, heroVideo } from "@/lib/media";
+import { hero2Photo, heroPhoto, heroPhotos, heroVideo } from "@/lib/media";
 import { site } from "@/lib/site";
 import { Bird, Bush, Cloud, Fence, Flower, Hills, House, Leaf, Mushroom, PhoneIcon, Sun, Tree, WhatsAppIcon } from "../decor/Art";
 import { FallingLeaves } from "../decor/FallingLeaves";
-import { KindergartenScene, PlayScene } from "../decor/Scenes";
 import { HeroVideo } from "../ui/HeroVideo";
-import { Photo } from "../ui/Photo";
-import { ShapeFrame, Shape } from "../ui/ShapeFrame";
+import { Lightbox } from "../ui/Lightbox";
+import { Shape } from "../ui/ShapeFrame";
+import { ZoomPhoto } from "../ui/ZoomPhoto";
 import type { ShapeName } from "../ui/shapes";
 
 const BADGES: { shape: ShapeName; color: string; text: string; tilt: number }[] = [
@@ -30,6 +31,8 @@ const LEAVES = [
 
 export function Hero() {
   const { t } = useLang();
+  const [open, setOpen] = useState<number | null>(null);
+  const openPhoto = (p: typeof heroPhoto) => setOpen(p ? heroPhotos.indexOf(p) : null);
 
   return (
     <section
@@ -79,23 +82,48 @@ export function Hero() {
           animate={{ opacity: 1, scale: 1, rotate: 0 }}
           transition={{ type: "spring", stiffness: 90, damping: 14, delay: 0.1 }}
         >
-          <div className="relative ml-auto aspect-[1.08] w-[92%] lg:w-[min(100%,calc(62svh*1.08),540px)] [@media(min-width:1024px)_and_(max-height:800px)]:w-[min(100%,calc(56svh*1.08),470px)]">
-            <Sun className="absolute -right-[4%] -top-[8%] z-10 w-[19%]" />
-            <ShapeFrame shape="blob" frame="#FFFFFF" shadow="#FFD43B" inset={8} offset={[10, 12]} className="h-full w-full">
-              {heroPhoto ? <Photo photo={heroPhoto} alt={t.hero.photoAlt} priority /> : <KindergartenScene />}
-            </ShapeFrame>
-            <Leaf color="orange" className="absolute -left-[3%] top-[10%] w-[9%] -rotate-12" />
+          {/* main-page — фото здания (вертикальное), овальная «капля» без растягивания */}
+          <div className="relative ml-auto aspect-[0.9] w-[88%] lg:w-[min(100%,calc(64svh*0.9),480px)] [@media(min-width:1024px)_and_(max-height:800px)]:w-[min(100%,calc(58svh*0.9),420px)]">
+            <Sun className="pointer-events-none absolute -right-[4%] -top-[7%] z-10 w-[20%]" />
+            {heroPhoto && (
+              <ZoomPhoto
+                photo={heroPhoto}
+                alt={t.hero.photoAlt}
+                label={`${t.gallery.open}: ${t.hero.photoAlt}`}
+                shape="egg"
+                shadow="#FFD43B"
+                inset={8}
+                offset={[10, 12]}
+                focus="50% 45%"
+                priority
+                onOpen={() => openPhoto(heroPhoto)}
+                className="h-full w-full"
+              />
+            )}
+            <Leaf color="orange" className="pointer-events-none absolute -left-[3%] top-[10%] w-[10%] -rotate-12" />
             <OvalLeafPair />
           </div>
 
-          {/* main-page2: видео (со звуком по кнопке) или фото */}
-          <div className="absolute -bottom-[6%] left-0 aspect-square w-[44%] lg:-bottom-[4%] lg:-left-[2%] lg:w-[40%]">
+          {/* main-page2: горизонтальное фото двора (облако) или видео (звук — по кнопке) */}
+          <div className="absolute -bottom-[7%] left-0 aspect-[1.45] w-[56%] lg:-bottom-[5%] lg:-left-[4%] lg:w-[54%]">
             {heroVideo ? (
-              <HeroVideo video={heroVideo} shape="flower" frame="#FFFFFF" shadow="#8BC34A" className="h-full w-full" />
+              <HeroVideo video={heroVideo} shape="cloud" frame="#FFFFFF" shadow="#8BC34A" className="h-full w-full" />
             ) : (
-              <ShapeFrame shape="flower" frame="#FFFFFF" shadow="#8BC34A" inset={7} offset={[6, 8]} className="h-full w-full">
-                {hero2Photo ? <Photo photo={hero2Photo} alt={t.hero.photoAlt} /> : <PlayScene />}
-              </ShapeFrame>
+              hero2Photo && (
+                <ZoomPhoto
+                  photo={hero2Photo}
+                  alt={t.hero.photoAlt}
+                  label={`${t.gallery.open}: ${t.hero.photoAlt}`}
+                  shape="cloud"
+                  shadow="#8BC34A"
+                  inset={7}
+                  offset={[6, 8]}
+                  focus="50% 55%"
+                  priority
+                  onOpen={() => openPhoto(hero2Photo)}
+                  className="h-full w-full"
+                />
+              )
             )}
           </div>
         </motion.div>
@@ -160,13 +188,15 @@ export function Hero() {
           <Bush className="hidden w-12 md:block" />
         </div>
       </div>
+
+      <Lightbox photos={heroPhotos} index={open} onClose={() => setOpen(null)} onIndex={setOpen} />
     </section>
   );
 }
 
 function OvalLeafPair() {
   return (
-    <div aria-hidden className="absolute -bottom-[4%] right-[6%] flex gap-1">
+    <div aria-hidden className="pointer-events-none absolute -bottom-[4%] right-[6%] flex gap-1">
       <Leaf color="yellow" className="w-[clamp(16px,2vw,26px)] rotate-[18deg]" />
       <Leaf color="red" className="w-[clamp(13px,1.6vw,20px)] -rotate-12" />
     </div>
