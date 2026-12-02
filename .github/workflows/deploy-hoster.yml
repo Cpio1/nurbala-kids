@@ -1,0 +1,80 @@
+# Сборка сайта для Hoster.kz (https://nurbala-kids.edu.kz/) и публикация готовой статики в ветку deploy.
+# Plesk забирает ветку deploy через встроенную Git-интеграцию: в корне ветки лежат index.html, _next/ и остальные файлы из out/.
+#
+# Один раз в репозитории: Settings → Secrets and variables → Actions → New repository secret
+#   PLESK_WEBHOOK_URL — адрес Webhook из Plesk (Git → настройки репозитория → Webhook URL).
+# Если секрет не задан, шаг с Webhook пропускается.
+#
+# Цикла нет: workflow запускается только push в main (и вручную), а публикуется в ветку deploy.
+# Кроме того, push, сделанный с GITHUB_TOKEN, сам по себе не запускает новые workflow.
+name: Deploy to Hoster.kz
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # ручной запуск из вкладки Actions
+
+permissions:
+  contents: write
+
+# Одновременно идёт только одна публикация; новая ждёт окончания предыдущей
+concurrency:
+  group: hoster-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site
+        run: npm run build:hosting
+        env:
+          SITE_URL: https://nurbala-kids.edu.kz
+          NEXT_TELEMETRY_DISABLED: 1
+
+      - name: Check build output
+        run: |
+          test -f out/index.html || { echo "out/index.html не найден"; exit 1; }
+          test -d out/_next || { echo "out/_next не найдена"; exit 1; }
+          if grep -rl "/nurbala-kids/" out --include=*.html; then
+            echo "В сборке остался путь /nurbala-kids — она собрана не для корня домена"; exit 1
+          fi
+
+      # Ветка deploy пересоздаётся с нуля и содержит только файлы из out/ (без исходников)
+      - name: Publish out/ to deploy branch
+        working-directory: out
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${SOURCE_SHA}"
+          git push --force -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" deploy
+
+      - name: Trigger Plesk webhook
+        env:
+          PLESK_WEBHOOK_URL: ${{ secrets.PLESK_WEBHOOK_URL }}
+        run: |
+          if [ -z "$PLESK_WEBHOOK_URL" ]; then
+            echo "Секрет PLESK_WEBHOOK_URL не задан — Webhook пропущен"
+            exit 0
+          fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 -X POST "$PLESK_WEBHOOK_URL") || {
+            echo "Не удалось обратиться к Plesk Webhook"; exit 1; }
+          echo "Plesk Webhook ответил: HTTP $status"
+          case "$status" in 2*) ;; *) exit 1 ;; esac
