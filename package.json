@@ -7,6 +7,10 @@
     "dev": "next dev",
     "prebuild": "node scripts/media-manifest.mjs",
     "build": "next build",
+    "prebuild:hosting": "node scripts/media-manifest.mjs",
+    "build:hosting": "BASE_PATH= next build",
+    "prebuild:github": "node scripts/media-manifest.mjs",
+    "build:github": "BASE_PATH=/nurbala-kids next build && touch out/.nojekyll",
     "preview": "node scripts/preview.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
