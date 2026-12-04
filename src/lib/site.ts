@@ -24,8 +24,8 @@ export const site = {
   instagram: "https://www.instagram.com/sadik_nurbala/",
   instagramHandle: "@sadik_nurbala",
   schedule: "5/2",
-  /** Ссылка на папку с документами (Google Drive и т. п.). Пусто — кнопка не показывается. */
-  documentsUrl: "",
+  /** Облачное хранилище с документами детского сада (Облако Mail.ru). */
+  documentsUrl: "https://cloud.mail.ru/public/dZR9/cxKn7FJq8",
   addresses: [
     {
       id: "shonanuly",

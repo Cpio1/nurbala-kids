@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useLang } from "@/i18n/LangProvider";
 import { asset, documentFiles } from "@/lib/media";
 import { isUrl, site } from "@/lib/site";
-import { Books, Folder, Leaf, O, OvalLeaf, Paper, Pencil, WhatsAppIcon } from "../decor/Art";
+import { Books, Folder, Leaf, O, OvalLeaf, Paper, Pencil } from "../decor/Art";
 import { Reveal } from "../ui/Reveal";
 import { Section } from "../ui/Section";
 import { SectionTitle } from "../ui/SectionTitle";
@@ -51,7 +51,6 @@ export function Documents() {
   const { t } = useLang();
   const hasLink = isUrl(site.documentsUrl);
   const files = documentFiles;
-  const empty = !hasLink && files.length === 0;
 
   return (
     <Section id="documents" color="#FFF5E1" background="linear-gradient(180deg,#FFF5E1 0%,#FFEFD2 100%)" wave={2} fit={false}>
@@ -83,12 +82,21 @@ export function Documents() {
             />
 
             {hasLink && (
-              <a href={site.documentsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-orange mt-5">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-                </svg>
-                {t.documents.open}
-              </a>
+              <div className="relative mt-5 block sm:inline-block">
+                <a
+                  href={site.documentsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-orange group w-full sm:w-auto"
+                >
+                  <Folder className="w-7 shrink-0 transition-transform group-hover:-rotate-6" />
+                  {t.documents.open}
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                  </svg>
+                </a>
+                <Leaf color="yellow" className="anim-wiggle pointer-events-none absolute -right-3 -top-3 w-7 rotate-12" />
+              </div>
             )}
 
             {files.length > 0 && (
@@ -108,19 +116,6 @@ export function Documents() {
                   </li>
                 ))}
               </ul>
-            )}
-
-            {empty && (
-              <div className="mt-5 flex flex-col items-start gap-3">
-                <p className="relative pl-7 font-black text-brown-deep">
-                  <OvalLeaf color="orange" className="absolute left-0 top-0.5 w-4 rotate-[30deg]" />
-                  {t.documents.empty}
-                </p>
-                <p className="font-semibold text-brown">{t.documents.emptyHint}</p>
-                <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-wa">
-                  <WhatsAppIcon className="h-5 w-5" /> {t.contacts.write}
-                </a>
-              </div>
             )}
           </div>
         </Reveal>
